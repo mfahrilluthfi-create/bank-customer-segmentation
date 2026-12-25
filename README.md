@@ -12,8 +12,8 @@ Segmentasi nasabah bank dari **2.537 baris data transaksi** menggunakan **K-Mean
 |---|---|
 | **Masalah** | Bank perlu mengenali kelompok nasabah dari pola transaksinya agar penawaran produk lebih tepat sasaran. |
 | **Pendekatan** | Cleaning dan outlier handling → scaling dan encoding → K-Means (jumlah cluster dipilih dengan silhouette) → interpretasi di skala asli → model klasifikasi. |
-| **Hasil** | 2 segmen, **silhouette score 0,57**. Data bersih 1.945 baris, terbagi hampir seimbang (980 vs 965). |
-| **Pelajaran utama** | Silhouette tinggi tidak otomatis berarti segmen yang bermakna untuk bisnis (lihat bagian *Catatan jujur*). |
+| **Hasil** | 2 segmen dengan **silhouette score 0,57**, tetapi pemeriksaan ulang menunjukkan segmennya **hanya membelah nama kota menurut abjad**, jadi tidak disarankan untuk dipakai. |
+| **Pelajaran utama** | Skor model yang bagus belum tentu berarti segmen yang berguna. Penyebabnya dijelaskan di bagian *Kenapa segmennya tidak berguna*. |
 
 ---
 
@@ -39,19 +39,28 @@ Segmentasi nasabah bank dari **2.537 baris data transaksi** menggunakan **K-Mean
 
 | | Segmen 0 | Segmen 1 |
 |---|---|---|
-| Jumlah nasabah | 980 | 965 |
+| Jumlah transaksi | 980 | 965 |
 | Rata-rata usia | 45,1 tahun | 44,3 tahun |
 | Rata-rata saldo | 5.142 | 5.059 |
-| Rata-rata nilai transaksi | 255,6 | 258,2 |
+| Rata-rata nilai transaksi | 255,5 | 258,1 |
 | Pekerjaan dominan | Doctor | Student |
-| Rekomendasi | Produk jangka panjang (deposito, reksa dana, asuransi) | Produk gaya hidup digital (tabungan pelajar, cashback) |
 
 ---
 
-## Catatan jujur
+## Kenapa segmennya tidak berguna
 
-- **Perbedaan antar segmen kecil.** Rata-rata usia, saldo, dan nilai transaksi kedua segmen hampir sama. Pembeda yang paling terlihat ada di kategori dominan (pekerjaan dan kelompok umur). Langkah lanjut yang ingin saya coba: memilih fitur yang lebih relevan untuk segmentasi (misalnya frekuensi dan nilai transaksi per akun, seperti RFM), membandingkan k = 3–4, dan mencoba algoritma lain seperti DBSCAN.
-- **Akurasi klasifikasi 100% bukan berarti model "sempurna".** Label target berasal dari clustering atas fitur yang sama, jadi model pada dasarnya mempelajari ulang batas cluster K-Means. Ini sesuai tujuan latihan (memetakan nasabah baru ke segmen yang sudah ada), tetapi bukan ukuran kemampuan memprediksi perilaku nasabah yang sebenarnya.
+- **Segmen 0 berisi 22 kota dari Albuquerque sampai Louisville, segmen 1 berisi 21 kota dari Memphis sampai Washington.** Batasnya tepat di antara huruf L dan M.
+- **Penyebabnya ada di preprocessing.** Kolom `Location` diubah menjadi angka 0–42 menurut abjad oleh `LabelEncoder` dan tidak ikut di-scaling. Simpangan bakunya 12,3, sedangkan fitur numerik yang sudah di-scaling 1,0. Karena K-Means bekerja dengan jarak, kolom ini mendominasi hasilnya. Clustering ulang dengan kolom `Location` saja memberi pembagian yang persis sama.
+- **Profil kedua segmen karena itu hampir identik.** Usia, saldo, dan nilai transaksinya nyaris tidak berbeda.
+- **Akurasi klasifikasi 100% punya penyebab yang sama.** Decision Tree dan Random Forest cukup melihat nama kota untuk menebak segmennya. Angka itu tidak menunjukkan kemampuan memprediksi perilaku nasabah.
+
+## Perbaikan untuk versi berikutnya
+
+1. Keluarkan `Location` atau ubah dengan one-hot encoding, lalu scaling semua fitur.
+2. Tambahkan fitur perilaku per akun, seperti frekuensi, nilai, dan jam transaksi.
+3. Periksa profil segmen sebelum percaya pada skornya, dan bandingkan beberapa jumlah cluster.
+
+Versi yang lebih ringkas dengan grafik ada di [studi kasus di portfolio](https://mfahrilluthfi-create.github.io/#studi-bank).
 
 ---
 
